@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tomato timer</title>
+<meta name="claude:search" content="A pomodoro study timer shaped like a hand-painted watercolour tomato. It counts focus and break time, rings a bell, plays your own music and keeps study hours by day and month.">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbf6df;--ink:#5c3428;--tom:#e8663a;--leaf:#7f9430;--soft:#f3e8c4;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:700 19px/1.3 Gaegu,cursive;text-align:center;padding:8px;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+main{width:100%;max-width:520px;margin:auto}
+#extra{position:absolute;left:0;right:0;top:87.5%;display:flex;gap:2cqw;justify-content:center}
+#extra button{font-size:max(14px,3.8cqw);padding:2px 3cqw;background:var(--bg)}
+#more{padding:0 8px 30px}
+button,.btn{font:inherit;color:var(--ink);background:var(--soft);border:2px solid var(--ink);border-radius:99px;padding:6px 16px;cursor:pointer;display:inline-block}
+button:focus-visible,.btn:focus-within{outline:3px solid var(--leaf)}
+input{font:inherit;color:var(--ink);background:#fffdf2;border:2px solid var(--soft);border-radius:10px;padding:4px 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:10px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><style>
+html,body{background:transparent!important;overflow:hidden}
+body{padding:0;min-height:0;display:block}
+main{width:420px;max-width:none;margin:0}
+#stage{width:420px;max-width:none}
+#art,#art img{-webkit-app-region:drag}
+button,input,label,summary,#more{-webkit-app-region:no-drag}
+#more{height:336px;overflow:auto;background:var(--bg);border:2px solid var(--ink);border-radius:24px;margin:0 8px;padding:8px}
+#more[hidden]{display:none}
+</style></head><body><main>
+<style>
+#stage{position:relative;width:100%;container-type:inline-size;aspect-ratio:1;margin:auto;max-width:min(520px,96vh)}
+#tom{position:absolute;inset:0;transform-origin:50% 92%}
+#tom.sway{animation:sway 3.2s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-2.6deg)}50%{transform:rotate(2.6deg)}}
+#art{position:absolute;inset:0;cursor:pointer}
+#art img{position:absolute;inset:0;width:100%;height:100%;visibility:hidden}
+#art img.on{visibility:visible}
+#art.boing{animation:boing .45s}
+#art.pop{animation:boing .3s}
+@keyframes boing{35%{transform:scale(1.06,.93)}70%{transform:scale(.97,1.03)}}
+#patch{position:absolute;left:21.7%;top:53.2%;width:46%;height:23.5%;display:flex;flex-direction:column;justify-content:center;pointer-events:none;rotate:-3deg}
+#mode{font-size:4.6cqw}
+#time{font-size:13cqw;line-height:1;font-variant-numeric:tabular-nums}
+#ctl{position:absolute;left:0;right:0;top:78%;display:flex;gap:2cqw;justify-content:center}
+#ctl button{font-size:max(15px,4.2cqw);padding:4px 3.2cqw;background:var(--bg)}
+.star{position:absolute;font-size:8cqw;color:#f2b21b;pointer-events:none;animation:tw 1.4s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.2;transform:scale(.6) rotate(0)}50%{opacity:1;transform:scale(1.2) rotate(25deg)}}
+</style>
+<div id="stage"><div id="tom">
+<div id="art" role="img" aria-label="Watercolour tomato"></div>
+<div id="patch"><div id="mode">focus</div><div id="time">25:00</div></div>
+<div id="ctl"><button id="go">Start</button><button id="reset">Reset</button><button id="skip">Skip</button></div>
+<div id="extra"><button id="smaller" aria-label="Make smaller">−</button><button id="bigger" aria-label="Make bigger">+</button><button id="music" aria-label="Play music">♪ ▶</button><button id="quit" aria-label="Close app">✕</button><button id="menu" aria-expanded="false" aria-controls="more">⚙ More</button></div>
+</div></div>
+<div id="more" hidden>
+<style>
+#grow{width:64px;height:64px;transition:transform 1s,filter 1s}
+#basket{min-height:52px;border-bottom:5px double var(--ink);display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end}
+#basket img{width:48px;height:48px;animation:plop .7s}
+@keyframes plop{0%{transform:translateY(-90px)}60%{transform:translateY(0) scale(1.15,.8)}}
+</style>
+<div class="row"><img id="grow" src="bare.webp" alt="Growing tomato"><span id="today"></span></div>
+<div id="basket" aria-label="Today's harvest"></div>
+<style>section,details{margin-top:14px}summary{cursor:pointer;font-size:23px}
+details input[type=number]{width:80px}
+.bar{display:grid;grid-template-columns:92px 1fr 72px;gap:8px;align-items:center;text-align:left}
+.bar i{display:block;height:14px;border-radius:9px;background:var(--tom)}</style>
+<section class="row"><label class="btn">Choose songs<input id="songs" type="file" accept="audio/*" multiple style="position:absolute;opacity:0;width:1px"></label><button id="next">Next song</button><button id="mute">🔔 Bell on</button></section>
+<div id="song">No songs yet: play gives you soft rain</div>
+<details><summary>My study hours 📊</summary>
+<div class="row" id="totals"></div><div id="months"></div>
+<div class="row">Add past hours: <input id="pdate" type="date" aria-label="Date"><input id="phours" type="number" min="0.1" max="16" step="0.1" placeholder="hours" aria-label="Hours"><button id="padd">Add</button></div>
+<div id="sync">Saved on this laptop</div></details>
+<details><summary>Set times ⚙️</summary>
+<div class="row">Focus <input type="number" id="sf" min="1" max="180"> Short break <input type="number" id="ss" min="1" max="60"> Long break <input type="number" id="sl" min="1" max="90"> min</div>
+</details>
+</div>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const day=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let set=load('tt.set',{focus:25,short:5,long:15,mute:false});
+let log=load('tt.log',{});
+const fresh=(mode='focus')=>({mode,left:set[mode]*60,total:set[mode]*60,end:0,count:st?st.count:0,done:false,day:day(Date.now())});
+let st=null; st=load('tt.state',null)||fresh();
+
+/* art */
+for(const n of ['focus','blink','smug','angry','sad','done']){const i=new Image();i.src=n+'.webp';i.alt='';i.id='f-'+n;$('art').append(i)}
+let flash=null,flashUntil=0,blinking=false,shown='',nextMood=Date.now()+2e5;
+const running=()=>st.end>0;
+function face(){
+  let f='smug';
+  if(flash&&Date.now()<flashUntil)f=flash;
+  else if(st.done)f='done';
+  else if(st.mode==='focus'){
+    if(running())f='focus';
+    else if(st.left<st.total)f='sad';
+  }
+  if(f==='focus'&&blinking)f='blink';
+  if(f!==shown){
+    if(!/blink/.test(f+shown)){const a=$('art');a.classList.remove('pop');void a.offsetWidth;a.classList.add('pop')}
+    shown=f;for(const i of $('art').children)i.classList.toggle('on',i.id==='f-'+f);
+  }
+  const stars=document.querySelectorAll('.star');
+  if(st.done&&!stars.length)[[8,20],[84,16],[2,58],[92,55],[25,6],[72,3]].forEach(([x,y],n)=>{const s=document.createElement('span');s.className='star';s.textContent='★';s.style.cssText=`left:${x}%;top:${y}%;animation-delay:${n*.23}s`;$('stage').append(s)});
+  if(!st.done)stars.forEach(s=>s.remove());
+}
+(function blink(){setTimeout(()=>{blinking=true;face();setTimeout(()=>{blinking=false;face();blink()},180)},2500+Math.random()*4000)})();
+$('art').onclick=()=>{const a=$('art');a.classList.remove('boing','pop');void a.offsetWidth;a.classList.add('boing')};
+
+/* sound */
+let ac;
+const ctx=()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();return ac};
+function bell(notes){if(set.mute)return;const c=ctx();notes.forEach((f,n)=>{const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+n*.35;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+1.6);o.connect(g).connect(c.destination);o.start(t);o.stop(t+1.7)})}
+
+/* timer */
+const left=()=>running()?Math.max(0,Math.ceil((st.end-Date.now())/1000)):st.left;
+function record(min,full,when,id){if(min<1)return;log[id||when.toString(36)+Math.random().toString(36).slice(2,6)]={d:day(when),m:Math.round(min),f:full?1:0};save('tt.log',log);stats();push()}
+function finish(){
+  const when=st.end;
+  if(st.mode==='focus'){
+    st.count++;const count=st.count;record(st.total/60,true,when,'e'+when.toString(36));
+    st=fresh(count%4?'short':'long');st.done=true;bell([660,880,1100]);
+  }else{st=fresh('focus');bell([880,660])}
+  save('tt.state',st);paint();
+}
+function paint(){
+  if(running()&&Date.now()>=st.end)return finish();
+  const l=left(),t=String(Math.floor(l/60)).padStart(2,'0')+':'+String(l%60).padStart(2,'0');
+  $('time').textContent=t;
+  $('mode').textContent=st.done?'yay! break time':{focus:'focus',short:'short break',long:'long break'}[st.mode];
+  $('go').textContent=running()?'Pause':(st.left<st.total?'Resume':'Start');
+  document.title=running()?t+' 🍅':'Tomato timer';
+  $('tom').classList.toggle('sway',running());
+  if(running()&&st.mode==='focus'&&Date.now()>nextMood){flash=Math.random()<.6?'smug':'angry';flashUntil=Date.now()+5000;nextMood=Date.now()+18e4+Math.random()*18e4}
+  const p=st.mode==='focus'?1-l/st.total:0;
+  $('grow').style.transform=`scale(${.45+.55*p})`;$('grow').style.filter=`hue-rotate(${(1-p)*75}deg)`;
+  face();
+}
+let lock;
+async function awake(){try{lock=await navigator.wakeLock.request('screen')}catch{}}
+$('go').onclick=()=>{ctx();flash=null;
+  if(running()){st.left=left();st.end=0;try{lock&&lock.release()}catch{}}
+  else{st.done=false;st.end=Date.now()+st.left*1000;nextMood=Date.now()+2e5;awake()}
+  save('tt.state',st);paint()};
+function quit(next){
+  if(st.mode==='focus'){const spent=(st.total-left())/60;if(spent>0){record(spent,false,Date.now());flash='angry';flashUntil=Date.now()+3000}}
+  st=fresh(next);save('tt.state',st);paint();
+}
+$('reset').onclick=()=>quit(st.mode);
+$('skip').onclick=()=>quit(st.mode==='focus'?'short':'focus');
+for(const [i,k] of [['sf','focus'],['ss','short'],['sl','long']]){$(i).value=set[k];$(i).onchange=()=>{const v=Math.min(+$(i).max,Math.max(1,Math.round(+$(i).value)||set[k]));set[k]=v;$(i).value=v;save('tt.set',set);if(st.mode===k&&!running()&&st.left===st.total){const d=st.done;st=fresh(k);st.done=d;save('tt.state',st)}paint()}}
+const bellLabel=()=>$('mute').textContent=set.mute?'🔕 Bell off':'🔔 Bell on';
+$('mute').onclick=()=>{set.mute=!set.mute;save('tt.set',set);bellLabel();bell([880])};bellLabel();
+
+/* stats */
+const hrs=m=>(m/60).toFixed(1)+' h';
+function stats(){
+  const all=Object.values(log),today=day(Date.now()),mon=today.slice(0,7);
+  const sum=a=>a.reduce((s,x)=>s+x.m,0);
+  const td=all.filter(x=>x.d===today),n=td.filter(x=>x.f).length;
+  $('today').textContent=`Today: ${hrs(sum(td))}, ${n} tomato${n===1?'':'es'}`;
+  const b=$('basket');while(b.children.length>n)b.lastChild.remove();
+  while(b.children.length<n){const i=new Image();i.src='bare.webp';i.alt='tomato';b.append(i)}
+  $('totals').textContent=`This month ${hrs(sum(all.filter(x=>x.d.startsWith(mon))))} · All time ${hrs(sum(all))}`;
+  const by={};all.forEach(x=>by[x.d.slice(0,7)]=(by[x.d.slice(0,7)]||0)+x.m);
+  const max=Math.max(1,...Object.values(by));
+  $('months').replaceChildren(...Object.keys(by).sort().reverse().map(k=>{const r=document.createElement('div');r.className='bar';
+    const a=document.createElement('span'),c=document.createElement('span'),d=document.createElement('span'),i=document.createElement('i');
+    a.textContent=new Date(k+'-02').toLocaleDateString('en',{month:'short',year:'numeric'});i.style.width=by[k]/max*100+'%';c.append(i);d.textContent=hrs(by[k]);r.append(a,c,d);return r}));
+}
+$('padd').onclick=()=>{const d=$('pdate').value,h=+$('phours').value;if(!d||!(h>0&&h<=16))return;record(h*60,false,new Date(d+'T12:00').getTime());$('phours').value=''};
+
+/* sync: one private document per day, merged by session id */
+let col=null,remote=null,busy=false;
+async function push(){
+  if(!col||!remote||busy)return;busy=true;
+  try{
+    const days={};for(const [id,x] of Object.entries(log))if(!remote.has(id))(days[x.d]=days[x.d]||{})[id]=x;
+    for(const [d,add] of Object.entries(days)){
+      const ref=col.doc(d),snap=await ref.get();
+      await ref.set({s:{...(snap.exists?snap.data().s:{}),...add}});
+      Object.keys(add).forEach(id=>remote.add(id));
+    }
+    $('sync').textContent='Synced between your devices';
+  }catch{$('sync').textContent='Saved on this device; sync will retry'}
+  busy=false;
+}
+(async()=>{try{
+  const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+  if(!db||!user)return;
+  col=db.collection('data/users/'+await user.id()+'/days');
+  col.onSnapshot(q=>{
+    const ids=new Set();q.docs.forEach(s=>{for(const [id,x] of Object.entries(s.data().s||{})){ids.add(id);log[id]=x}});
+    save('tt.log',log);stats();if(!q.metadata?.fromCache){remote=ids;push();if(!busy)$('sync').textContent='Synced between your devices'}
+  },()=>{$('sync').textContent='Saved on this device only for now'});
+}catch{}})();
+setInterval(push,30000);
+
+/* music */
+const au=new Audio();let list=[],at=0,rain=null,url;
+const store=mode=>new Promise((ok,no)=>{const r=indexedDB.open('tt',1);r.onupgradeneeded=()=>r.result.createObjectStore('m');r.onerror=no;r.onsuccess=()=>ok(r.result.transaction('m',mode).objectStore('m'))});
+function cue(){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(list[at]);au.src=url;$('song').textContent='♪ '+list[at].name}
+store('readonly').then(s=>{s.get('songs').onsuccess=e=>{if(e.target.result?.length&&!list.length){list=e.target.result;cue()}}}).catch(()=>{});
+$('songs').onchange=e=>{if(!e.target.files.length)return;stopRain();list=[...e.target.files];at=0;cue();au.play().catch(()=>{});store('readwrite').then(s=>s.put(list,'songs')).catch(()=>{})};
+const label=()=>{const on=!!(rain||!au.paused);$('music').textContent=on?'♪ ⏸':'♪ ▶';$('music').setAttribute('aria-label',on?'Pause music':'Play music')};
+au.onplay=au.onpause=label;
+au.onended=()=>{at=(at+1)%list.length;cue();au.play()};
+function stopRain(){if(rain){rain.stop();rain=null;label()}}
+$('music').onclick=()=>{
+  if(list.length){au.paused?au.play().catch(()=>$('song').textContent="That song wouldn't play, try another"):au.pause();return}
+  if(rain)return stopRain();
+  const c=ctx(),buf=c.createBuffer(1,c.sampleRate*4,c.sampleRate),d=buf.getChannelData(0);let v=0;
+  for(let i=0;i<d.length;i++){const w=Math.random()*2-1;v=(v+.02*w)/1.02;d[i]=v*1.6+w*.04}
+  rain=c.createBufferSource();rain.buffer=buf;rain.loop=true;const g=c.createGain();g.gain.value=.5;rain.connect(g).connect(c.destination);rain.start();label();
+};
+$('next').onclick=()=>{if(!list.length)return;at=(at+1)%list.length;cue();au.play().catch(()=>{})};
+$('menu').onclick=()=>{const m=$('more');m.hidden=!m.hidden;$('menu').setAttribute('aria-expanded',!m.hidden);$('menu').textContent=m.hidden?'⚙ More':'▲ Hide';window.desk?.panel(!m.hidden)};
+$('smaller').onclick=()=>window.desk?.zoom(-0.1);
+$('bigger').onclick=()=>window.desk?.zoom(0.1);
+$('quit').onclick=()=>window.desk?.quit();
+stats();paint();setInterval(paint,250);
+</script></body></html>
