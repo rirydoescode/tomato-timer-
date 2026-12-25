@@ -1,6 +1,8 @@
 # 🍅 Tomato Timer
 
 A tiny tomato that sits on your desktop and studies with you. It's a pomodoro timer and a little desktop companion in one.
+<img width="514" height="389" alt="image" src="https://github.com/user-attachments/assets/3537562b-9db9-4b6b-9558-ba1bf9ea9690" />
+
 
 ## What it does
 
